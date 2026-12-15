@@ -26,6 +26,9 @@ local PLAYER_INFO_UNLOAD_BYPASS_MS = 1000
 
 local playerInfoCache = {}  -- src -> snapshot
 local playerInfoBypass = {} -- src -> GetGameTimer() until which reads skip the cache
+-- src -> true while qbx_core is known to have a character for it. Set by a cached read, cleared by
+-- the unload and drop events and by a read that finds no player. Framework.GetPlayers uses it.
+local loadedPlayers = {}
 
 local function snapshotPlayerData(playerData)
     local charinfo = type(playerData.charinfo) == 'table' and playerData.charinfo or nil
@@ -77,7 +80,10 @@ local function getPlayerInfo(src)
         playerInfoCache[key] = nil
     end
     local player = Framework.GetPlayer(src)
-    if not player then return nil end
+    if not player then
+        if key then loadedPlayers[key] = nil end
+        return nil
+    end
     local playerData = player.PlayerData
     if type(playerData) ~= 'table' then return false end
     local entry = snapshotPlayerData(playerData)
@@ -90,6 +96,7 @@ local function getPlayerInfo(src)
         if not bypassUntil then
             entry.expires = now + PLAYER_INFO_TTL_MS
             playerInfoCache[key] = entry
+            loadedPlayers[key] = true
         end
     end
     return entry
@@ -109,6 +116,7 @@ local function releasePlayerInfo(src)
     local key = cacheKey(src)
     if not key then return end
     playerInfoCache[key] = nil
+    loadedPlayers[key] = nil
     local now = GetGameTimer()
     for other, untilMs in pairs(playerInfoBypass) do
         if untilMs <= now then playerInfoBypass[other] = nil end
@@ -213,10 +221,14 @@ end
 ---@description This will return a table of all logged in players
 ---@return table
 Framework.GetPlayers = function()
-    local players = QBox:GetQBPlayers()
+    -- Not QBox:GetQBPlayers(): that copies every Player (inventory and functions included) across
+    -- resources only to list their ids, which takes longer the more players are on.
     local playerList = {}
-    for src, _ in pairs(players) do
-        table.insert(playerList, src)
+    for _, id in ipairs(GetPlayers()) do
+        local src = tonumber(id)
+        if src and (loadedPlayers[src] or getPlayerInfo(src) ~= nil) then
+            playerList[#playerList + 1] = src
+        end
     end
     return playerList
 end
@@ -712,6 +724,14 @@ end)
 AddEventHandler("qbx_core:server:playerLoggedOut", function(src)
     releasePlayerInfo(src)
 end)
+
+-- A qbx_core restart unloads every character without an unload event for any of them.
+local function forgetEveryone(resource)
+    if resource ~= "qbx_core" then return end
+    playerInfoCache, playerInfoBypass, loadedPlayers = {}, {}, {}
+end
+AddEventHandler("onResourceStop", forgetEveryone)
+AddEventHandler("onResourceStart", forgetEveryone)
 
 ---@description Event handler for when a player disconnects from the server
 AddEventHandler("playerDropped", function()
