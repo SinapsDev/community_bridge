@@ -1034,6 +1034,15 @@ def player_list(flavor, src_code):
     g.Advance(5000)
     check(5 in listed(), f"[{flavor}] GetPlayers: and it stays listed afterwards")
 
+    if flavor == "qbx":
+        g.TriggerEvent("onResourceStop", "ox_lib")
+        check(5 in listed(), f"[{flavor}] GetPlayers: another resource stopping changes nothing")
+        g.TriggerEvent("onResourceStop", "qbx_core")
+        for src in list(g.Core.players.keys()):
+            g.Core.players[src] = None
+        g.TriggerEvent("onResourceStart", "qbx_core")
+        check(listed() == [], f"[{flavor}] GetPlayers: empty after the framework restarted without characters")
+
 
 def compile_check():
     lua = lua54.LuaRuntime()

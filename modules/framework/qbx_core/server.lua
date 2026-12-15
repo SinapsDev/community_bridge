@@ -725,6 +725,14 @@ AddEventHandler("qbx_core:server:playerLoggedOut", function(src)
     releasePlayerInfo(src)
 end)
 
+-- A qbx_core restart unloads every character without an unload event for any of them.
+local function forgetEveryone(resource)
+    if resource ~= "qbx_core" then return end
+    playerInfoCache, playerInfoBypass, loadedPlayers = {}, {}, {}
+end
+AddEventHandler("onResourceStop", forgetEveryone)
+AddEventHandler("onResourceStart", forgetEveryone)
+
 ---@description Event handler for when a player disconnects from the server
 AddEventHandler("playerDropped", function()
     local src = source
