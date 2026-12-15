@@ -290,6 +290,12 @@ function GetPlayerName(src)
 end
 function Connect(src) Connected[src] = true end
 function Disconnect(src) Connected[src] = nil end
+-- the native list: every connected client, with or without a character, as strings
+function GetPlayers()
+    local out = {}
+    for id in pairs(Connected) do out[#out + 1] = tostring(id) end
+    return out
+end
 BridgeLateLoad = { Gate = function() return true end, Frameworks = {} }
 function GetResourceState(name)
     if FLAVOR == 'qbx' and name == 'qbx_core' then return 'started' end
@@ -303,7 +309,7 @@ MySQL = { Sync = { fetchAll = function() return {} end }, query = { await = func
 local qbxExports = {
     GetPlayer = function(_, src) return Core.GetPlayer(src) end,
     GetPlayerByCitizenId = function(_, cid) Core.reads = Core.reads + 1 local p = find(cid) return p and deepcopy(p) or nil end,
-    GetQBPlayers = function() local out = {} for s, p in pairs(Core.players) do out[s] = deepcopy(p) end return out end,
+    GetQBPlayers = function() Core.lists = (Core.lists or 0) + 1 local out = {} for s, p in pairs(Core.players) do out[s] = deepcopy(p) end return out end,
     SetJobDuty = function(_, identifier, onDuty) return Core.QbxSetJobDuty(identifier, onDuty) end,
     GetJobs = function() return JOBS end,
     CreateUseableItem = function() end,
@@ -984,6 +990,51 @@ def source_hardening(flavor, src_code):
     check(bool(forwarded_all) and not bad, f"[{flavor}] consumers received forwarded events only with whole positive sources")
 
 
+def player_list(flavor, src_code):
+    lua = load(flavor, src_code)
+    g = lua.globals()
+    seed(lua, 10)
+
+    def listed():
+        status, values = call(lua, "GetPlayers")
+        assert status == "ok", values
+        ids = list(values[0].values()) if hasattr(values[0], "values") else list(values[0])
+        return sorted(ids)
+
+    everyone = list(range(1, 11))
+    check(listed() == everyone, f"[{flavor}] GetPlayers: every player with a character, as numbers")
+    before = reads(lua)
+    for _ in range(50):
+        listed()
+    check(reads(lua) == before and (g.Core.lists or 0) == 0,
+          f"[{flavor}] GetPlayers: 50 more calls copy no Player")
+    g.Advance(60000)
+    listed()
+    check(reads(lua) == before, f"[{flavor}] GetPlayers: still no copy after the identity cache ran out")
+
+    g.Connect(40)
+    check(listed() == everyone, f"[{flavor}] GetPlayers: a connected player without a character is left out")
+    g.Core.AddPlayer(40, "CID040", "First40", "Last40", "police", 1, True)
+    check(listed() == everyone + [40], f"[{flavor}] GetPlayers: listed as soon as the character is loaded")
+
+    g.Core.LogoutBegin(40)
+    g.Advance(200)
+    g.Core.LogoutFinish(40)
+    check(40 not in listed(), f"[{flavor}] GetPlayers: left out after a logout")
+    g.Advance(5000)
+    check(40 not in listed(), f"[{flavor}] GetPlayers: still left out later, in character selection")
+
+    g.FirePlayerDropped(3)
+    g.Core.players[3] = None
+    check(3 not in listed(), f"[{flavor}] GetPlayers: left out after disconnecting")
+
+    # A client can fire the unload event for itself; the core still has the character.
+    g.ClientFires(5, "QBCore:Server:OnPlayerUnload", 5)
+    check(5 in listed(), f"[{flavor}] GetPlayers: an unload event from a client doesn't remove a loaded player")
+    g.Advance(5000)
+    check(5 in listed(), f"[{flavor}] GetPlayers: and it stays listed afterwards")
+
+
 def compile_check():
     lua = lua54.LuaRuntime()
     loader = lua.eval("function(src, name) local f, err = load(src, name) return f ~= nil, err end")
@@ -1030,6 +1081,7 @@ def main():
         setplayerdata_order(flavor, new_src)
         invalidation_gaps(flavor, new_src)
         source_hardening(flavor, new_src)
+        player_list(flavor, new_src)
 
     print()
     if FAILURES:
