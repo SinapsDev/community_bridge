@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('esx_skin') == 'missing' then return end
+if BridgeLateLoad.Replaces('nextgenfivem_appearance', 'esx_skin') then return end
 if GetResourceState('rcore_clothing') ~= 'missing' then return end
 if GetResourceState('17mov_CharacterSystem') ~= 'missing' then return end
 

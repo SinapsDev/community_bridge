@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('wasabi_banking') == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_banking', 'wasabi_banking') then return end
 Banking = Banking or {}
 
 local wasabi_banking = exports['wasabi_banking']

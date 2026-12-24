@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('kartik-banking') == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_banking', 'kartik-banking') then return end
 Banking = Banking or {}
 
 local kartik = exports['kartik-banking']

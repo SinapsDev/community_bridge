@@ -44,7 +44,18 @@ By bridging core game systems including inventory, dispatch, targeting, door loc
 
 ### Clothing and Appearance
 
-* Integrates with illenium-appearance, fivem-appearance, qb-clothing, esx\_skin, and default fallback clothing systems
+* Integrates with illenium-appearance, fivem-appearance, NextGen Appearance (nextgenfivem\_appearance), qb-clothing, esx\_skin, and default fallback clothing systems
+
+### Banking
+
+* Job and society accounts through apex\_banking, fd\_banking, kartik-banking, okokBanking, qb-banking, Renewed-Banking, tgg-banking, tgiann-bank, and wasabi\_banking
+
+### Phones
+
+* Mail and phone numbers through apex\_phone, gksphone, lb-phone, okokPhone, qb-phone, qs-smartphone, and yseries
+* Phone notifications and bills through apex\_phone (`Phone.SendNotification`, `Phone.SendBill`)
+
+Start your banking, phone, and clothing resources before community\_bridge, and remove the folder of the one you replaced.
 
 ### Additional Features
 
