@@ -70,6 +70,7 @@ local mailCount = {}
 
 RegisterNetEvent('community_bridge:Server:genericEmail', function(data)
     local src = source
+    if Phone.GetResourceName() ~= resourceName then return end
     if type(data) ~= 'table' or type(data.title) ~= 'string' or type(data.message) ~= 'string' then return end
     local now = GetGameTimer()
     local count = mailCount[src]

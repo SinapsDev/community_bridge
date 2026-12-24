@@ -63,10 +63,10 @@ end
 
 local function putSlots(slots, list, idKey)
     for _, v in pairs(list or {}) do
-        local id = v[idKey]
-        if id and (idKey == 'prop_id' or (v.drawable or -1) >= 0) then
+        local id, drawable = v[idKey], tonumber(v.drawable) or -1
+        if id and (idKey == 'prop_id' or drawable >= 0) then
             slots[tostring(id)] = nil
-            slots[id] = { drawable = v.drawable or -1, texture = v.texture or 0 }
+            slots[id] = { drawable = drawable, texture = tonumber(v.texture) or 0 }
         end
     end
     return slots

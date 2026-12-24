@@ -13,13 +13,14 @@ function Clothing.SetAppearance(ped, skinData)
     if type(skinData) ~= 'table' then return false end
     local components, props = {}, {}
     for _, v in pairs(skinData.components or {}) do
-        if v.component_id and (v.drawable or -1) >= 0 then
-            components[#components + 1] = { component_id = v.component_id, drawable = v.drawable, texture = v.texture or 0 }
+        local drawable = tonumber(v.drawable) or -1
+        if v.component_id and drawable >= 0 then
+            components[#components + 1] = { component_id = v.component_id, drawable = drawable, texture = tonumber(v.texture) or 0 }
         end
     end
     for _, v in pairs(skinData.props or {}) do
         if PROP_SLOTS[v.prop_id] then
-            props[#props + 1] = { prop_id = v.prop_id, drawable = v.drawable or -1, texture = v.texture or 0 }
+            props[#props + 1] = { prop_id = v.prop_id, drawable = tonumber(v.drawable) or -1, texture = tonumber(v.texture) or 0 }
         end
     end
 

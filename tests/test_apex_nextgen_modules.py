@@ -126,7 +126,22 @@ def selected(kind, *args, **kw):
     return boot(kind, *args, **kw).eval(NAME[kind])
 
 
+def test_esx_skin_conversion():
+    skin = "{ torso_1 = 5, torso_2 = 2, arms = 7, tshirt_1 = 15, helmet_1 = 3, helmet_2 = 1, ears_1 = -1 }"
+    dump = f"""(function() local r = Clothing.ConvertToDefault({skin}) local t = {{}}
+        for id, c in pairs(r.components) do t[#t + 1] = ('c%s:%s:%s'):format(id, c.drawable, c.texture) end
+        for id, p in pairs(r.props) do t[#t + 1] = ('p%s:%s:%s'):format(id, p.drawable, p.texture) end
+        table.sort(t) return table.concat(t, ' ') end)()"""
+    got = boot("clothing", {"esx_skin": "started"}).eval(dump)
+    check("esx_skin components", "c11:5:2" in got and "c3:7:0" in got and "c8:15:0" in got, True)
+    if LUA == "lua54":
+        check("esx_skin same as before", got, boot("clothing", {"esx_skin": "started"}, ref=BASE_REF).eval(dump))
+
+
 def test_other_servers_unchanged():
+    # esx_skin/shared.lua of BASE_REF does not compile on Lua 5.5
+    if LUA != "lua54":
+        return
     n = 0
     for kind, res in RESOURCES.items():
         combos = [()] + [((r, s),) for r in res for s in ("started", "stopped")]
@@ -222,6 +237,8 @@ def test_phone():
     check("event bad data", lua.eval("Bad"), 0)
     check("event limit", lua.eval("Sent"), 20)
     check("event after window", lua.eval("#Calls"), 21)
+    lua.execute("Phone.GetResourceName = function() return 'lb-phone' end Handlers['community_bridge:Server:genericEmail']({ title = 'b', message = 'c' })")
+    check("event left to the phone in use", lua.eval("#Calls"), 21)
 
     lua = boot("phone", {"apex_phone": "stopped"})
     for call in ("GetPlayerPhone(1)", "SendEmail(1, 'a', 'b', 'c')", "SendNotification(1, 'a', 'b')", "SendBill(1, 'a', 5, 'b')"):
@@ -267,10 +284,10 @@ def test_clothing():
     lua = boot("clothing", side="client", **ng)
     lua.execute("""
         Clothing.SetAppearance(9, {
-            components = { a = { component_id = 11, drawable = 55 }, b = { component_id = 1, drawable = -1 } },
+            components = { a = { component_id = 11, drawable = '55' }, b = { component_id = 1, drawable = -1 } },
             props = { { prop_id = 0, drawable = -1 }, { prop_id = 12, drawable = -1 } } })
     """)
-    check("client components", lua.eval("Calls[1][1] == 'setPedComponents' and #Calls[1][3] == 1 and Calls[1][3][1].texture == 0"), True)
+    check("client components", lua.eval("Calls[1][1] == 'setPedComponents' and #Calls[1][3] == 1 and Calls[1][3][1].drawable == 55 and Calls[1][3][1].texture == 0"), True)
     check("client props", lua.eval("Calls[2][1] == 'setPedProps' and #Calls[2][3] == 1 and Calls[2][3][1].drawable == -1"), True)
     check("client nil look", lua.eval("Clothing.SetAppearance(9, nil)"), False)
     lua.execute("Clothing.OpenMenu()")
