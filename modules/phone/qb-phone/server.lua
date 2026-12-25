@@ -1,6 +1,7 @@
 ---@diagnostic disable: duplicate-set-field
 local resourceName = "qb-phone"
 if GetResourceState(resourceName) == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_phone', 'qb-phone') then return end
 if GetResourceState("lb-phone") ~= 'missing' then return end
 if GetResourceState("gksphone") ~= 'missing' then return end
 if GetResourceState("okokPhone") ~= 'missing' then return end

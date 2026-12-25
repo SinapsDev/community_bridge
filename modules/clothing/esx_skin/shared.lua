@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('esx_skin') == 'missing' then return end
+if BridgeLateLoad.Replaces('nextgenfivem_appearance', 'esx_skin') then return end
 if GetResourceState('rcore_clothing') ~= 'missing' then return end
 if GetResourceState('17mov_CharacterSystem') ~= 'missing' then return end
 
@@ -72,8 +73,8 @@ function Components.ConvertToDefault(esxComponents)
     local returnComponents = {}
     for componentIndex, componentData in pairs(esxComponents or {}) do
         local isTexture = componentIndex:find('_2')
-        componentIndex = componentIndex:gsub('_1', ''):gsub('_2', '')
-        local componentId = Components.InverseMap[componentIndex]
+        local slot = componentIndex:gsub('_1', ''):gsub('_2', '')
+        local componentId = Components.InverseMap[slot]
         if componentId then
             if isTexture then
                 returnComponents[componentId] = returnComponents[componentId] or {}
@@ -105,8 +106,8 @@ function Props.ConvertToDefault(esxProps)
     local returnProps = {}
     for propIndex, propData in pairs(esxProps or {}) do
         local isTexture = propIndex:find('_2')
-        propIndex = propIndex:gsub('_1', ''):gsub('_2', '')
-        local propId = Props.InverseMap[propIndex]
+        local slot = propIndex:gsub('_1', ''):gsub('_2', '')
+        local propId = Props.InverseMap[slot]
         if propId then
             if isTexture then
                 returnProps[propId] = returnProps[propId] or {}

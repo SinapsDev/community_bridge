@@ -1,6 +1,7 @@
 ---@diagnostic disable: duplicate-set-field
 local resourceName = "okokPhone"
 if GetResourceState(resourceName) == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_phone', 'okokPhone') then return end
 Phone = Phone or {}
 Callback = Callback or Require("lib/callback/shared/callback.lua")
 

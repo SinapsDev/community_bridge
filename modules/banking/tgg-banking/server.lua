@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('tgg-banking') == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_banking', 'tgg-banking') then return end
 Banking = Banking or {}
 
 local tgg = exports['tgg-banking']

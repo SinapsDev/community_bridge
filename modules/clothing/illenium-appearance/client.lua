@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('illenium-appearance') == 'missing' then return end
+if BridgeLateLoad.Replaces('nextgenfivem_appearance', 'illenium-appearance') then return end
 if GetResourceState('rcore_clothing') ~= 'missing' then return end
 if GetResourceState('17mov_CharacterSystem') ~= 'missing' then return end
 Clothing = Clothing or {}

@@ -1,5 +1,6 @@
 ---@diagnostic disable: duplicate-set-field
 if GetResourceState('okokBanking') == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_banking', 'okokBanking') then return end
 Banking = Banking or {}
 
 local okokBanking = exports['okokBanking']

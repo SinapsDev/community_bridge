@@ -26,6 +26,40 @@ BridgeLateLoad = BridgeLateLoad or {}
 -- Resources that compete for the same Bridge module.
 BridgeLateLoad.Frameworks = { 'es_extended', 'qb-core', 'qbx_core' }
 BridgeLateLoad.BossMenus = { 'esx_society', 'qb-management', 'qbx_management' }
+BridgeLateLoad.Clothing = { 'esx_skin', 'fivem-appearance', 'illenium-appearance', 'qb-clothing', 'rcore_clothing', '17mov_CharacterSystem' }
+
+local function provides(resourceName, other)
+    for i = 0, GetNumResourceMetadata(resourceName, 'provide') - 1 do
+        if GetResourceMetadata(resourceName, 'provide', i) == other then return true end
+    end
+    return false
+end
+
+---Whether `resourceName` takes the place of `other`: `other` is only a name it
+---provides, or it runs while `other` is a leftover folder that is not started.
+---A provided name shares the metadata of the resource behind it, so a real
+---resource never lists its own name there.
+---@param resourceName string
+---@param other string
+---@return boolean
+function BridgeLateLoad.Replaces(resourceName, other)
+    local state = GetResourceState(resourceName)
+    if state == 'missing' then return false end
+    if provides(resourceName, other) and provides(other, other) then return true end
+    return state == 'started' and GetResourceState(other) ~= 'started'
+end
+
+---Whether a module that shares its place with others should load.
+---@param resourceName string
+---@param others string[]
+---@return boolean
+function BridgeLateLoad.Preferred(resourceName, others)
+    if GetResourceState(resourceName) == 'missing' then return false end
+    for i = 1, #others do
+        if GetResourceState(others[i]) ~= 'missing' and not BridgeLateLoad.Replaces(resourceName, others[i]) then return false end
+    end
+    return true
+end
 
 local pending = {}        -- resourceName -> list of { moduleName, path }
 local pendingByModule = {} -- moduleName -> list of { resourceName, path }

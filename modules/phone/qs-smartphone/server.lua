@@ -1,6 +1,7 @@
 ---@diagnostic disable: duplicate-set-field
 local resourceName = "qs-smartphone"
 if GetResourceState(resourceName) == 'missing' then return end
+if BridgeLateLoad.Replaces('apex_phone', 'qs-smartphone') then return end
 Phone = Phone or {}
 
 ---This will get the name of the Phone system being being used.
